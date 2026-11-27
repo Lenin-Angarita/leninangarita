@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/img/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
+<title>Valores y vectores propios</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<script>window.MathJax={tex:{inlineMath:[['\\(','\\)']]},svg:{fontCache:'global'}};</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+<style>
+/* VOICE: sobria, de cuaderno de clase; pocas palabras, la matemática habla.
+   IDEA: una lámina de laboratorio: el campo vivo es la pieza central.
+   PICTURE: el campo ẋ = Ax animado, con rectas/planos propios en color.
+   COLOUR and TYPE: fondo blanco, tinta negra, rojo/azul/verde para λ, ocre para complejos; Figtree.
+   LAYOUT: lista de matrices a la izquierda, campo grande a la derecha, datos debajo. */
+:root{color-scheme:light;--bg:#fff;--ink:#0e1116;--mut:#5b6472;--line:#e3e6ec;--soft:#f4f6f9}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+.top{padding:clamp(22px,3vw,40px) max(5vw,16px) 4px;max-width:1400px}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;margin:0 0 8px;font-weight:800;text-wrap:balance}
+.sub{color:var(--mut);font-size:17px;margin:0;max-width:70ch}
+.tabs{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+.tab{min-height:44px;padding:0 20px;border-radius:22px;border:1.5px solid var(--ink);background:#fff;color:var(--ink);font:600 16px Figtree,sans-serif;cursor:pointer}
+.tab[aria-selected=true]{background:var(--ink);color:#fff}
+.wrap{display:grid;grid-template-columns:290px minmax(0,1fr);gap:24px;padding:16px max(5vw,16px) 48px;max-width:1400px}
+.list{display:flex;flex-direction:column;gap:8px}
+.list[hidden]{display:none}
+.grp{font-size:13px;font-weight:600;color:var(--mut);margin:10px 0 0}
+.grp:first-child{margin-top:0}
+.card{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:8px 12px;cursor:pointer;min-height:58px;font:inherit;color:inherit}
+.card:hover{border-color:#b6bdc9}
+.card[aria-pressed=true]{border-color:var(--ink);background:var(--soft)}
+.card small{display:none;font-size:13px;color:var(--mut);line-height:1.2}
+.card b{font-size:15px;font-weight:600}
+.card .mx{font-size:13px;flex:none}
+button:focus-visible,input:focus-visible{outline:3px solid #0a5cff;outline-offset:2px}
+.fig{position:relative;height:min(68vh,640px);min-height:340px;border:1px solid var(--line);border-radius:14px;overflow:hidden;touch-action:none;background:#fff}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+.fig.d3 canvas{cursor:grab}
+.hint{position:absolute;left:12px;bottom:10px;font-size:13px;color:var(--mut);background:rgba(255,255,255,.85);padding:2px 8px;border-radius:8px;pointer-events:none}
+.bar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:12px 0 14px}
+.ctl{min-height:40px;padding:0 14px;border-radius:10px;border:1.5px solid var(--line);background:#fff;color:var(--ink);font:600 15px Figtree,sans-serif;cursor:pointer}
+.ctl:hover{border-color:#b6bdc9}
+.bar label{display:flex;align-items:center;gap:6px;font-size:15px;cursor:pointer;min-height:40px}
+.bar input[type=checkbox]{width:18px;height:18px;accent-color:var(--ink)}
+.bar input[type=range]{width:110px;accent-color:var(--ink)}
+.info{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+.cell{border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.lab{font-size:13px;font-weight:600;color:var(--mut);display:flex;align-items:center;gap:6px}
+.lab i{width:10px;height:10px;border-radius:50%;background:var(--c,var(--ink));display:inline-block}
+.m{color:var(--c,var(--ink));overflow-x:auto;overflow-y:hidden}
+mjx-container[display=true]{margin:.5em 0!important}
+.note{font-size:15px;color:var(--mut)}
+@media(max-width:900px){
+ .wrap{grid-template-columns:minmax(0,1fr)}
+ .list{flex-direction:row;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
+ .card{flex:none;scroll-snap-align:start}
+ .grp{display:none}
+ .card small{display:block}
+ .fig{height:min(62vh,520px)}
+}
+</style>
+</head>
+<body>
+<header class="top">
+ <h1>Valores y vectores propios en el campo \(\dot{\mathbf x}=A\mathbf x\)</h1>
+ <p class="sub">Sobre una recta propia \(A\mathbf v=\lambda\mathbf v\): el campo apunta a lo largo de ella. \(\lambda>0\) sale, \(\lambda<0\) entra, \(\lambda\in\mathbb C\) gira.</p>
+ <div class="tabs" role="tablist">
+  <button class="tab" id="tab2" role="tab" aria-selected="true">\(\mathbb R^2\) · matrices \(2\times 2\)</button>
+  <button class="tab" id="tab3" role="tab" aria-selected="false">\(\mathbb R^3\) · matrices \(3\times 3\)</button>
+ </div>
+</header>
+<main class="wrap">
+ <nav class="list" id="list2" aria-label="Ejemplos 2x2"></nav>
+ <nav class="list" id="list3" aria-label="Ejemplos 3x3" hidden></nav>
+ <section>
+  <div class="fig" id="fig"><canvas id="cv"></canvas><div class="hint" id="hint"></div></div>
+  <div class="bar">
+   <button class="ctl" id="run">Pausa</button>
+   <label>Velocidad <input type="range" id="sp" min="0.2" max="3" step="0.1" value="1"></label>
+   <label><input type="checkbox" id="cArr" checked> Campo</label>
+   <label><input type="checkbox" id="cPar" checked> Partículas</label>
+   <label><input type="checkbox" id="cEig" checked> Propios</label>
+   <label id="lRot" hidden><input type="checkbox" id="cRot" checked> Girar</label>
+   <button class="ctl" id="add">+ Trayectoria</button>
+   <button class="ctl" id="clr">Borrar</button>
+  </div>
+  <div class="info" id="info"></div>
+ </section>
+</main>
+<script>
+{
+const $=s=>document.querySelector(s);
+const COL=['#e6261f','#0a5cff','#00a05a'],CPX='#a86b00',INK='#0e1116';
+const RL=(l,vs,w)=>({l,vs,w}),CX=(l,a,b)=>({l,a,b,c:1});
+const cpx=(ea,bt)=>`${ea}\\Big[(c_1\\cos ${bt}+c_2\\sin ${bt})\\,\\mathbf a+(c_2\\cos ${bt}-c_1\\sin ${bt})\\,\\mathbf b\\Big]`;
+const EX={
+2:[
+ {g:'Reales distintos',t:'Silla',A:[[1,1],[4,1]],e:[RL('3',[[1,2]]),RL('-1',[[1,-2]])],s:'c_1e^{3t}\\mathbf v_1+c_2e^{-t}\\mathbf v_2',n:'\\lambda_1>0>\\lambda_2'},
+ {g:'Reales distintos',t:'Nodo estable',A:[[-3,1],[1,-3]],e:[RL('-2',[[1,1]]),RL('-4',[[1,-1]])],s:'c_1e^{-2t}\\mathbf v_1+c_2e^{-4t}\\mathbf v_2',n:'\\lambda_2<\\lambda_1<0'},
+ {g:'Reales distintos',t:'Nodo inestable',A:[[2,1],[0,3]],e:[RL('2',[[1,0]]),RL('3',[[1,1]])],s:'c_1e^{2t}\\mathbf v_1+c_2e^{3t}\\mathbf v_2',n:'0<\\lambda_1<\\lambda_2'},
+ {g:'Reales distintos',t:'Con λ = 0',A:[[-1,1],[1,-1]],e:[RL('0',[[1,1]]),RL('-2',[[1,-1]])],s:'c_1\\mathbf v_1+c_2e^{-2t}\\mathbf v_2',n:'\\lambda_1=0:\\ \\text{recta de equilibrios}'},
+ {g:'Repetidos',t:'Estrella',A:[[-2,0],[0,-2]],e:[RL('-2\\ (\\times 2)',[[1,0],[0,1]])],s:'e^{-2t}\\,\\mathbf x_0',n:'\\text{todo }\\mathbf x\\neq\\mathbf 0\\text{ es propio}'},
+ {g:'Repetidos',t:'Defectivo',A:[[-1,1],[0,-1]],e:[RL('-1\\ (\\times 2)',[[1,0]],[[0,1]])],s:'e^{-t}\\big(c_1\\mathbf v_1+c_2(t\\,\\mathbf v_1+\\mathbf w)\\big)',n:'\\text{un solo vector propio}'},
+ {g:'Complejos',t:'Centro',A:[[1,-2],[1,-1]],e:[CX('\\pm i',[2,1],[0,-1])],s:cpx('','t'),n:'\\operatorname{Re}\\lambda=0:\\ \\text{elipses}'},
+ {g:'Complejos',t:'Espiral estable',A:[[-1,-2],[2,-1]],e:[CX('-1\\pm 2i',[1,0],[0,-1])],s:cpx('e^{-t}','2t'),n:'\\operatorname{Re}\\lambda<0'},
+ {g:'Complejos',t:'Espiral inestable',A:[[2,-5],[1,0]],e:[CX('1\\pm 2i',[1,1],[2,0])],s:cpx('e^{t}','2t'),n:'\\operatorname{Re}\\lambda>0'}
+],
+3:[
+ {g:'Reales distintos',t:'Tres rectas propias',A:[[1,1,0],[0,-1,1],[0,0,-2]],e:[RL('1',[[1,0,0]]),RL('-1',[[1,-2,0]]),RL('-2',[[1,-3,3]])],s:'c_1e^{t}\\mathbf v_1+c_2e^{-t}\\mathbf v_2+c_3e^{-2t}\\mathbf v_3',n:'\\lambda_1>0>\\lambda_2>\\lambda_3'},
+ {g:'Repetidos',t:'Plano propio',A:[[0,1,1],[1,0,1],[1,1,0]],e:[RL('2',[[1,1,1]]),RL('-1\\ (\\times 2)',[[1,-1,0],[1,0,-1]])],s:'c_1e^{2t}\\mathbf v_1+e^{-t}(c_2\\mathbf v_2+c_3\\mathbf v_3)',n:'E_{-1}:\\ x+y+z=0'},
+ {g:'Repetidos',t:'Doble defectivo',A:[[-1,1,0],[0,-1,0],[0,0,-2]],e:[RL('-1\\ (\\times 2)',[[1,0,0]],[[0,1,0]]),RL('-2',[[0,0,1]])],s:'e^{-t}\\big(c_1\\mathbf v_1+c_2(t\\,\\mathbf v_1+\\mathbf w)\\big)+c_3e^{-2t}\\mathbf v_2',n:'\\dim E_{-1}=1<2'},
+ {g:'Repetidos',t:'Triple, un vector',A:[[-1,1,0],[0,-1,1],[0,0,-1]],e:[RL('-1\\ (\\times 3)',[[1,0,0]])],s:'e^{-t}\\Big(I+tN+\\tfrac{t^2}{2}N^2\\Big)\\mathbf x_0,\\quad N=A+I',n:'\\dim E_{-1}=1<3'},
+ {g:'Complejos',t:'Espiral + escape',A:[[-1,-3,0],[3,-1,0],[0,0,1]],e:[CX('-1\\pm 3i',[1,0,0],[0,-1,0]),RL('1',[[0,0,1]])],s:cpx('e^{-t}','3t')+'+c_3e^{t}\\mathbf v_1',n:'\\operatorname{Re}\\lambda<0,\\ \\lambda_3>0'},
+ {g:'Complejos',t:'Plano invariante',A:[[0,-2,0],[2,0,0],[1,0,-1]],e:[CX('\\pm 2i',[5,0,1],[0,-5,-2]),RL('-1',[[0,0,1]])],s:cpx('','2t')+'+c_3e^{-t}\\mathbf v_1',n:'\\operatorname{Re}\\lambda=0,\\ \\lambda_3<0'}
+]};
+
+const texM=M=>'\\begin{pmatrix}'+M.map(r=>r.join('&')).join('\\\\')+'\\end{pmatrix}';
+const texV=v=>texM(v.map(a=>[a]));
+const SUB='₀₁₂₃₄₅';
+const tex=el=>{const M=window.MathJax;if(M&&M.typesetPromise){M.typesetClear&&M.typesetClear([el]);M.typesetPromise([el]).catch(()=>{})}};
+
+for(const d of [2,3]){let g='',h='';EX[d].forEach((e,i)=>{if(e.g!==g){g=e.g;h+=`<div class="grp">${g}</div>`}
+ h+=`<button class="card" data-d="${d}" data-i="${i}" aria-pressed="false"><span><small>${e.g}</small><b>${e.t}</b></span><span class="mx">\\(${texM(e.A)}\\)</span></button>`});
+ $('#list'+d).innerHTML=h}
+
+function info(ex){
+ let h=`<div class="cell"><div class="lab">Matriz</div><div class="m">\\[A=${texM(ex.A)}\\]</div><div class="note">\\(${ex.n}\\)</div></div>`;
+ let li=0,vk=0;
+ ex.e.forEach((e,i)=>{const col=e.c?CPX:COL[i];
+  if(e.c){h+=`<div class="cell" style="--c:${col}"><div class="lab"><i></i>Par complejo</div><div class="m">\\[\\lambda_{${li+1},${li+2}}=${e.l}\\]\\[\\mathbf v=\\mathbf a\\pm i\\,\\mathbf b,\\quad \\mathbf a=${texV(e.a)},\\ \\mathbf b=${texV(e.b)}\\]</div></div>`;li+=2}
+  else{const vs=e.vs.map(v=>`\\mathbf v_${++vk}=${texV(v)}`).join(',\\ ');
+   const w=e.w?`\\[\\mathbf w=${texV(e.w[0])},\\ (A-\\lambda I)\\mathbf w=\\mathbf v_${vk}\\]`:'';
+   h+=`<div class="cell" style="--c:${col}"><div class="lab"><i></i>Valor propio</div><div class="m">\\[\\lambda_{${++li}}=${e.l}\\]\\[${vs}\\]${w}</div></div>`}
+ });
+ h+=`<div class="cell" style="grid-column:1/-1"><div class="lab">Solución</div><div class="m">\\[\\mathbf x(t)=${ex.s}\\]</div></div>`;
+ const el=$('#info');el.innerHTML=h;tex(el);
+}
+
+/* ---------- estado y numérica ---------- */
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const st={d:2,i:{2:0,3:0},run:!reduce,sp:1,arrows:true,parts:true,eig:true,rot:!reduce,yaw:-0.75,pitch:0.38,mouse:null,trajs:[]};
+const R=3;let ex,A,n=2,k=1,B=[R,R],P=[];
+const mul=(M,x)=>M.map(r=>r.reduce((s,a,j)=>s+a*x[j],0));
+const nrm=v=>Math.hypot(...v);
+const unit=(v,s=1)=>{const l=nrm(v)||1;return v.map(a=>a/l*s)};
+const dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
+function rk(x,h){const k1=mul(A,x),k2=mul(A,x.map((v,i)=>v+h/2*k1[i])),k3=mul(A,x.map((v,i)=>v+h/2*k2[i])),k4=mul(A,x.map((v,i)=>v+h*k3[i]));return x.map((v,i)=>v+h/6*(k1[i]+2*k2[i]+2*k3[i]+k4[i]))}
+const outB=(x,f)=>x.some((v,j)=>Math.abs(v)>B[j]*f);
+function spawn(p){p.x=B.map(b=>(Math.random()*2-1)*b);p.t=[p.x];p.age=0;p.life=2+Math.random()*4;return p}
+function reset(){const N=n==2?420:300;P=Array.from({length:N},()=>{const p=spawn({});p.age=Math.random()*p.life;return p});st.trajs=[]}
+function step(dt){const h=dt*k*st.sp,L=n==2?22:18;
+ for(const p of P){p.x=rk(p.x,h);p.age+=dt*Math.sqrt(st.sp);p.t.push(p.x);if(p.t.length>L)p.t.shift();
+  if(p.age>p.life||outB(p.x,1.15)||nrm(p.x)<0.01)spawn(p)}}
+function addTraj(x0){const h=0.015*k;
+ const go=sg=>{const o=[];let x=x0,prev=x0;for(let i=0;i<5000;i++){x=rk(x,sg*h);if(outB(x,1.05))break;const s=nrm(x.map((v,j)=>v-prev[j]));o.push(x);if(s<1e-5)break;
+  if(i>40&&nrm(x.map((v,j)=>v-x0[j]))<s*1.5){o.push(x0);return{o,c:1}}prev=x}return{o}};
+ const f=go(1),b=f.c?{o:[]}:go(-1);
+ st.trajs.push({pts:b.o.reverse().concat([x0],f.o),i0:b.o.length,ph:0});if(st.trajs.length>6)st.trajs.shift()}
+
+/* ---------- lienzo ---------- */
+const fig=$('#fig'),cv=$('#cv'),ctx=cv.getContext('2d'),bg=document.createElement('canvas');
+let W=600,H=600,dpr=1,S=80,bgDirty=true;
+function size(){dpr=Math.min(2,window.devicePixelRatio||1);W=fig.clientWidth;H=fig.clientHeight;cv.width=bg.width=W*dpr;cv.height=bg.height=H*dpr;
+ if(n==2){S=Math.min(W,H)/(2*R*1.04);B=[W/(2*S),H/(2*S)]}else{S=Math.min(W,H)/(R*3.2);B=[R,R,R]}bgDirty=true}
+const ro=new ResizeObserver(()=>{const old=B.slice();size();if(old.join()!==B.join())P.forEach(p=>{if(outB(p.x,1))spawn(p)})});ro.observe(fig);
+
+function head(c,x,y,a,h){c.beginPath();c.moveTo(x,y);c.lineTo(x-h*Math.cos(a-0.42),y-h*Math.sin(a-0.42));c.lineTo(x-h*Math.cos(a+0.42),y-h*Math.sin(a+0.42));c.closePath();c.fill()}
+function arr(c,p0,p1,h){c.beginPath();c.moveTo(p0[0],p0[1]);c.lineTo(p1[0],p1[1]);c.stroke();head(c,p1[0],p1[1],Math.atan2(p1[1]-p0[1],p1[0]-p0[0]),h)}
+function label(c,s,txt,col){c.font='600 15px Figtree,sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineWidth=4;c.strokeStyle='#fff';c.strokeText(txt,s[0],s[1]);c.fillStyle=col;c.fillText(txt,s[0],s[1])}
+function vecA(c,Pj,v,txt,col,lw,dash){const z=v.map(()=>0);c.strokeStyle=c.fillStyle=col;c.lineWidth=lw;c.setLineDash(dash||[]);arr(c,Pj(z),Pj(v),10);c.setLineDash([]);label(c,Pj(v.map(a=>a*1.16)),txt,col)}
+function eline(c,Pj,v,lam,ext,col){const u=unit(v),tm=n==3?R/Math.max(...u.map(Math.abs)):ext;
+ c.strokeStyle=c.fillStyle=col;c.lineWidth=2.6;const a=Pj(u.map(x=>-x*tm)),b=Pj(u.map(x=>x*tm));c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke();
+ const L=n==3?tm:Math.min(B[0],B[1]);
+ for(const s of [0.4,0.8])for(const sg of [1,-1]){const pos=u.map(x=>x*sg*s*L);
+  if(lam===0){const q=Pj(pos);c.beginPath();c.arc(q[0],q[1],3.5,0,7);c.fill();continue}
+  const dir=lam>0?sg:-sg,q=Pj(pos),q2=Pj(pos.map((x,i)=>x+u[i]*dir*0.05));head(c,q[0]+(q2[0]-q[0])*4,q[1]+(q2[1]-q[1])*4,Math.atan2(q2[1]-q[1],q2[0]-q[0]),12)}}
+function basis(a,b){const u1=unit(a),bb=b.map((x,i)=>x-dot(b,u1)*u1[i]);return[u1,unit(bb)]}
+function plane(c,Pj,a,b,col){const[u1,u2]=basis(a,b),s=R*0.92,cs=[[1,1],[1,-1],[-1,-1],[-1,1]].map(([p,q])=>Pj(u1.map((x,i)=>s*(p*x+q*u2[i]))));
+ c.fillStyle=col;c.globalAlpha=.08;c.beginPath();cs.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.fill();c.globalAlpha=.35;c.strokeStyle=col;c.lineWidth=1;c.stroke();c.globalAlpha=1}
+function rays(c,Pj,a,b,lam,ext,col){const[u1,u2]=basis(a,b);c.strokeStyle=c.fillStyle=col;c.globalAlpha=.4;c.lineWidth=1.4;
+ for(let j=0;j<16;j++){const t=j/16*2*Math.PI,u=u1.map((x,i)=>x*Math.cos(t)+u2[i]*Math.sin(t)),p0=Pj(u.map(()=>0)),p1=Pj(u.map(x=>x*ext));c.beginPath();c.moveTo(p0[0],p0[1]);c.lineTo(p1[0],p1[1]);c.stroke();
+  const m=u.map(x=>x*ext*0.6),q=Pj(m),q2=Pj(m.map((x,i)=>x+u[i]*(lam>0?.05:-.05)));head(c,q[0]+(q2[0]-q[0])*4,q[1]+(q2[1]-q[1])*4,Math.atan2(q2[1]-q[1],q2[0]-q[0]),9)}c.globalAlpha=1}
+function drawEig(c,Pj){let vk=0;const ext=n==2?Math.max(B[0],B[1])*1.6:R*0.92;
+ ex.e.forEach((e,i)=>{const col=e.c?CPX:COL[i];
+  if(e.c){const sc=2/Math.max(nrm(e.a),nrm(e.b)),a=e.a.map(v=>v*sc),b=e.b.map(v=>v*sc);
+   if(n==3)plane(c,Pj,e.a,e.b,col);
+   c.strokeStyle=col;c.lineWidth=1.6;c.setLineDash([2,5]);c.beginPath();for(let j=0;j<=90;j++){const t=j/90*2*Math.PI,s=Pj(a.map((v,m)=>v*Math.cos(t)-b[m]*Math.sin(t)));j?c.lineTo(s[0],s[1]):c.moveTo(s[0],s[1])}c.stroke();c.setLineDash([]);
+   vecA(c,Pj,a,'a',col,2.4,[7,4]);vecA(c,Pj,b,'b',col,2.4,[7,4]);return}
+  const lam=parseFloat(e.l);
+  if(e.vs.length==2){if(n==3)plane(c,Pj,e.vs[0],e.vs[1],col);rays(c,Pj,e.vs[0],e.vs[1],lam,n==2?ext:R*0.9,col)}
+  e.vs.forEach(v=>{vk++;if(e.vs.length<2)eline(c,Pj,v,lam,ext,col);vecA(c,Pj,unit(v,1.5),'v'+SUB[vk],col,3)});
+  if(e.w)vecA(c,Pj,unit(e.w[0],1.5),'w',col,1.8,[5,4]);
+ })}
+
+/* ---------- 2D ---------- */
+const P2=([x,y])=>[W/2+x*S,H/2-y*S];
+function makeBg(){const c=bg.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle='#fff';c.fillRect(0,0,W,H);
+ c.strokeStyle='#eef0f4';c.lineWidth=1;c.beginPath();for(let x=-Math.floor(B[0]);x<=B[0];x++){const s=P2([x,0])[0];c.moveTo(s,0);c.lineTo(s,H)}for(let y=-Math.floor(B[1]);y<=B[1];y++){const s=P2([0,y])[1];c.moveTo(0,s);c.lineTo(W,s)}c.stroke();
+ c.strokeStyle='#bfc5cf';c.lineWidth=1.2;c.beginPath();c.moveTo(0,H/2);c.lineTo(W,H/2);c.moveTo(W/2,0);c.lineTo(W/2,H);c.stroke();
+ c.fillStyle='#8a93a3';c.font='12px Figtree,sans-serif';c.textAlign='center';c.textBaseline='top';for(let x=-Math.floor(B[0]);x<=B[0];x++)if(x)c.fillText(x,P2([x,0])[0],H/2+4);
+ c.textAlign='right';c.textBaseline='middle';for(let y=-Math.floor(B[1]);y<=B[1];y++)if(y)c.fillText(y,W/2-5,P2([0,y])[1]);
+ if(st.arrows){const g=R/7,pts=[];let mx=0;for(let i=-Math.floor(B[0]/g);i<=B[0]/g;i++)for(let j=-Math.floor(B[1]/g);j<=B[1]/g;j++){const p=[i*g,j*g],v=mul(A,p),m=nrm(v);pts.push([p,v,m]);mx=Math.max(mx,m)}
+  c.strokeStyle=c.fillStyle='#9aa2b1';c.lineWidth=1.1;for(const[p,v,m]of pts){if(m<1e-9)continue;const L=g*S*0.78*(0.35+0.65*Math.sqrt(m/mx)),s=P2(p),dx=v[0]/m*L,dy=-v[1]/m*L;c.globalAlpha=.75;arr(c,[s[0]-dx/2,s[1]-dy/2],[s[0]+dx/2,s[1]+dy/2],5)}c.globalAlpha=1}
+ if(st.eig)drawEig(c,P2);bgDirty=false}
+function draw2(){if(bgDirty)makeBg();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(bg,0,0);ctx.setTransform(dpr,0,0,dpr,0,0);
+ if(st.parts){ctx.lineWidth=1.3;ctx.strokeStyle=ctx.fillStyle='#22304f';for(const p of P){const f=Math.min(1,p.age/0.4,(p.life-p.age)/0.4);if(f<=0)continue;ctx.globalAlpha=.42*f;ctx.beginPath();p.t.forEach((q,i)=>{const s=P2(q);i?ctx.lineTo(s[0],s[1]):ctx.moveTo(s[0],s[1])});ctx.stroke();const s=P2(p.x);ctx.globalAlpha=.85*f;ctx.fillRect(s[0]-1.4,s[1]-1.4,2.8,2.8)}ctx.globalAlpha=1}
+ drawTrajs(P2);
+ if(st.mouse){const p=st.mouse,np=nrm(p);if(np>0.12){const v=mul(A,p),nv=nrm(v),zero=nv<0.02*np/k,par=!zero&&Math.abs(p[0]*v[1]-p[1]*v[0])/(np*nv)<0.035,col=zero||par?'#00a05a':INK;
+  const o=P2([0,0]),s=P2(p);ctx.strokeStyle='#8a93a3';ctx.lineWidth=1.3;ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(o[0],o[1]);ctx.lineTo(s[0],s[1]);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle=INK;ctx.beginPath();ctx.arc(s[0],s[1],4,0,7);ctx.fill();label(ctx,[s[0]-14,s[1]-14],'x',INK);
+  if(!zero){ctx.strokeStyle=ctx.fillStyle=col;ctx.lineWidth=2.6;const u=unit(v,1.1);arr(ctx,s,P2([p[0]+u[0],p[1]+u[1]]),11);label(ctx,P2([p[0]+u[0]*1.3,p[1]+u[1]*1.3]),'Ax',col)}
+  if(par||zero){const t=zero?'Ax = 0  →  λ = 0':'Ax ∥ x  →  x es propio, λ = '+(dot(v,p)/(np*np)).toFixed(1);ctx.font='600 15px Figtree,sans-serif';ctx.textAlign='left';ctx.fillStyle='#00a05a';ctx.fillText(t,14,22)}}}}
+
+/* ---------- 3D ---------- */
+const D3=R*5;
+function P3(p){const cy=Math.cos(st.yaw),sy=Math.sin(st.yaw),cp=Math.cos(st.pitch),sp=Math.sin(st.pitch),x1=cy*p[0]-sy*p[1],y1=sy*p[0]+cy*p[1],up=p[2]*cp+y1*sp,dep=y1*cp-p[2]*sp,f=D3/(D3+dep);return[W/2+x1*f*S,H/2-up*f*S,dep]}
+function draw3(){const c=ctx;c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle='#fff';c.fillRect(0,0,W,H);
+ const cs=[];for(const a of[-R,R])for(const b of[-R,R])for(const d of[-R,R])cs.push([a,b,d]);
+ c.strokeStyle='#e3e6ec';c.lineWidth=1;c.beginPath();cs.forEach((p,i)=>cs.forEach((q,j)=>{if(j>i&&p.filter((v,m)=>v!==q[m]).length==1){const s=P3(p),t=P3(q);c.moveTo(s[0],s[1]);c.lineTo(t[0],t[1])}}));c.stroke();
+ ['x','y','z'].forEach((nm,i)=>{const a=[0,0,0],b=[0,0,0];a[i]=-R;b[i]=R;c.strokeStyle=c.fillStyle='#aab1bd';c.lineWidth=1.2;arr(c,P3(a),P3(b),7);b[i]=R*1.1;label(c,P3(b),nm,'#6b7380')});
+ if(st.arrows){const gs=[-2.4,-1.2,0,1.2,2.4];c.strokeStyle=c.fillStyle='#9aa2b1';c.lineWidth=1;c.globalAlpha=.6;
+  for(const x of gs)for(const y of gs)for(const z of gs){const p=[x,y,z],v=mul(A,p),m=nrm(v);if(m<1e-9)continue;const d=v.map(a=>a/m*0.5);arr(c,P3(p.map((a,i)=>a-d[i]/2)),P3(p.map((a,i)=>a+d[i]/2)),5)}c.globalAlpha=1}
+ if(st.eig)drawEig(c,P3);
+ if(st.parts){c.lineWidth=1.3;c.strokeStyle=c.fillStyle='#22304f';for(const p of P){const f=Math.min(1,p.age/0.4,(p.life-p.age)/0.4);if(f<=0)continue;const s=P3(p.x),df=Math.max(.25,Math.min(1,.65-s[2]/(2.4*R)));
+  c.globalAlpha=.42*f*df;c.beginPath();p.t.forEach((q,i)=>{const r=P3(q);i?c.lineTo(r[0],r[1]):c.moveTo(r[0],r[1])});c.stroke();c.globalAlpha=.85*f*df;c.fillRect(s[0]-1.5,s[1]-1.5,3,3)}c.globalAlpha=1}
+ drawTrajs(P3)}
+
+function drawTrajs(Pj){for(const T of st.trajs){const sp=T.pts.map(Pj);ctx.strokeStyle=ctx.fillStyle=INK;ctx.lineWidth=2.2;ctx.beginPath();sp.forEach((s,i)=>i?ctx.lineTo(s[0],s[1]):ctx.moveTo(s[0],s[1]));ctx.stroke();
+ const gap=Math.max(70,Math.floor(sp.length/10));for(let j=T.i0%gap+Math.floor(gap/2);j<sp.length-1;j+=gap)head(ctx,sp[j][0],sp[j][1],Math.atan2(sp[j+1][1]-sp[j][1],sp[j+1][0]-sp[j][0]),10);
+ const L=sp.length-T.i0;if(L>1){const q=sp[T.i0+Math.floor(T.ph)%L];ctx.fillStyle='#fff';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(q[0],q[1],6,0,7);ctx.fill();ctx.stroke()}}}
+
+/* ---------- interacción ---------- */
+function select(d,i){st.d=n=d;st.i[d]=i;ex=EX[d][i];A=ex.A;k=Math.sqrt(n)/Math.sqrt(A.flat().reduce((s,a)=>s+a*a,0));
+ document.querySelectorAll('.card').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d==d&&b.dataset.i==i));
+ info(ex);size();reset()}
+function setDim(d){$('#tab2').setAttribute('aria-selected',d==2);$('#tab3').setAttribute('aria-selected',d==3);$('#list2').hidden=d!=2;$('#list3').hidden=d!=3;
+ $('#lRot').hidden=d!=3;fig.classList.toggle('d3',d==3);st.mouse=null;
+ $('#hint').textContent=d==2?'Clic: trayectoria · Pasa el cursor: compara x y Ax':'Arrastra para girar';select(d,st.i[d])}
+document.querySelectorAll('.list').forEach(l=>l.addEventListener('click',e=>{const b=e.target.closest('.card');if(b)select(+b.dataset.d,+b.dataset.i)}));
+$('#tab2').onclick=()=>setDim(2);$('#tab3').onclick=()=>setDim(3);
+$('#run').onclick=()=>{st.run=!st.run;$('#run').textContent=st.run?'Pausa':'Animar'};
+$('#sp').oninput=e=>{st.sp=+e.target.value};
+$('#cArr').onchange=e=>{st.arrows=e.target.checked;bgDirty=true};
+$('#cPar').onchange=e=>{st.parts=e.target.checked};
+$('#cEig').onchange=e=>{st.eig=e.target.checked;bgDirty=true};
+$('#cRot').checked=st.rot;$('#cRot').onchange=e=>{st.rot=e.target.checked};
+$('#add').onclick=()=>{const x=B.map(b=>(Math.random()*1.6-0.8)*b);addTraj(x)};
+$('#clr').onclick=()=>{st.trajs=[]};
+let drag=null;
+cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,m:0};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;if(n==2)st.mouse=[(mx-W/2)/S,(H/2-my)/S];
+ if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.m+=Math.abs(dx)+Math.abs(dy);drag.x=e.clientX;drag.y=e.clientY;if(n==3){st.yaw-=dx*0.008;st.pitch=Math.max(-1.45,Math.min(1.45,st.pitch+dy*0.008))}}});
+cv.addEventListener('pointerup',()=>{if(drag&&drag.m<6&&n==2&&st.mouse)addTraj(st.mouse.slice());drag=null});
+cv.addEventListener('pointerleave',()=>{if(!drag)st.mouse=null});
+if(!st.run)$('#run').textContent='Animar';
+
+let last=performance.now();
+function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;
+ if(st.run){if(st.parts)step(dt);st.trajs.forEach(T=>T.ph+=dt*60*st.sp)}
+ if(n==3&&st.rot&&!drag)st.yaw+=dt*0.18;
+ n==2?draw2():draw3();requestAnimationFrame(frame)}
+setDim(2);requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
